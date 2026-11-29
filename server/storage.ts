@@ -1,10 +1,11 @@
 import { 
-  users, teachers, reviews, pyqs, favorites,
+  users, teachers, reviews, pyqs, favorites, examRoutineSettings,
   type User, type InsertUser,
   type Teacher, type InsertTeacher, type TeacherWithReviewCount,
   type Review, type InsertReview,
   type Pyq, type InsertPyq,
-  type Favorite
+  type Favorite,
+  type ExamRoutineSetting, type InsertExamRoutineSetting
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, count, and, sql, desc } from "drizzle-orm";
@@ -35,6 +36,9 @@ export interface IStorage {
   getPyqsByTeacherId(teacherId: number): Promise<Pyq[]>;
   createPyq(pyq: InsertPyq): Promise<Pyq>;
   updatePyq(id: number, updates: Partial<InsertPyq>): Promise<Pyq | undefined>;
+    // Exam Routine
+  getExamRoutineSettings(): Promise<ExamRoutineSetting | undefined>;
+  saveExamRoutineSettings(data: { routineUrl: string; routineLabel: string; semester: string; updatedBy: string }): Promise<ExamRoutineSetting>;
   getFavoritesByUserId(userId: number): Promise<Favorite[]>;
   addFavorite(userId: number, teacherId: number): Promise<Favorite>;
   removeFavorite(userId: number, teacherId: number): Promise<boolean>;
@@ -247,6 +251,25 @@ async updateUserGoogleId(id: number, googleId: string): Promise<User | undefined
       .where(eq(pyqs.id, id))
       .returning();
     return updated;
+  }
+
+    async getExamRoutineSettings(): Promise<ExamRoutineSetting | undefined> {
+    const [setting] = await db.select().from(examRoutineSettings).orderBy(desc(examRoutineSettings.updatedAt)).limit(1);
+    return setting;
+  }
+
+  async saveExamRoutineSettings(data: { routineUrl: string; routineLabel: string; semester: string; updatedBy: string }): Promise<ExamRoutineSetting> {
+    const existing = await this.getExamRoutineSettings();
+    if (existing) {
+      const [updated] = await db
+        .update(examRoutineSettings)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(examRoutineSettings.id, existing.id))
+        .returning();
+      return updated;
+    }
+    const [created] = await db.insert(examRoutineSettings).values(data).returning();
+    return created;
   }
 
   async getFavoritesByUserId(userId: number): Promise<Favorite[]> {
