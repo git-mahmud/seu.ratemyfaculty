@@ -798,5 +798,88 @@ export async function registerRoutes(
     }
   });
 
+    // === EXAM ROUTINE ===
+
+  app.get("/api/routine/settings", async (req, res) => {
+    try {
+      const settings = await storage.getExamRoutineSettings();
+      res.json(settings || null);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch routine settings" });
+    }
+  });
+
+  app.post("/api/routine/settings", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const isAdmin = ["2025100000379@seu.edu.bd", "2025100000403@seu.edu.bd"].includes(user.email);
+    if (!isAdmin && user.role !== "moderator") {
+      return res.status(403).json({ message: "Forbidden: Admin or Moderator only" });
+    }
+    const { routineUrl, routineLabel, semester } = req.body;
+    if (!routineUrl || !routineLabel || !semester) {
+      return res.status(400).json({ message: "Missing required fields" });
+    }
+    try {
+      const saved = await storage.saveExamRoutineSettings({
+        routineUrl,
+        routineLabel,
+        semester,
+        updatedBy: user.email,
+      });
+      res.json(saved);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to save routine settings" });
+    }
+  });
+
+  app.get("/api/routine/data", async (req, res) => {
+    try {
+      const settings = await storage.getExamRoutineSettings();
+      if (!settings) return res.json({ rows: [], settings: null });
+
+      // Extract sheet ID from Google Sheets URL
+      const match = settings.routineUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (!match) return res.status(400).json({ message: "Invalid Google Sheets URL" });
+
+      const sheetId = match[1];
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=0`;
+
+      const response = await fetch(csvUrl);
+      if (!response.ok) {
+        return res.status(502).json({ message: "Could not fetch the routine sheet. Make sure it is publicly accessible." });
+      }
+
+      const csvText = await response.text();
+
+      // Parse CSV manually
+      const lines = csvText.trim().split("\n");
+      if (lines.length < 2) return res.json({ rows: [], settings });
+
+      const headers = lines[0].split(",").map(h => h.trim().replace(/"/g, "").toLowerCase());
+      const rows = lines.slice(1).map(line => {
+        // Handle quoted commas in CSV
+        const cols: string[] = [];
+        let current = "";
+        let inQuotes = false;
+        for (const char of line) {
+          if (char === '"') { inQuotes = !inQuotes; }
+          else if (char === "," && !inQuotes) { cols.push(current.trim()); current = ""; }
+          else { current += char; }
+        }
+        cols.push(current.trim());
+
+        const row: Record<string, string> = {};
+        headers.forEach((h, i) => { row[h] = (cols[i] || "").replace(/"/g, "").trim(); });
+        return row;
+      }).filter(row => Object.values(row).some(v => v !== ""));
+
+      res.json({ rows, settings });
+    } catch (err) {
+      console.error("Routine data fetch error:", err);
+      res.status(500).json({ message: "Failed to fetch routine data" });
+    }
+  });
+  
   return httpServer;
 }
