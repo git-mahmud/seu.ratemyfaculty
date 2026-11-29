@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
-import { GraduationCap, LogOut, ShieldCheck, LogIn, Menu, Heart, Trophy } from "lucide-react";
+import { GraduationCap, LogOut, ShieldCheck, LogIn, Menu, Heart, Trophy, CalendarDays } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -142,6 +142,15 @@ export function Navbar({ search = "", onSearch }: NavbarProps) {
                     >
                       <Trophy className="mr-2 h-4 w-4" style={{ color: "hsl(45 90% 55%)" }} />
                       Leaderboard
+                    </DropdownMenuItem>
+                  </Link>
+                                    <Link href="/routine">
+                    <DropdownMenuItem
+                      className="cursor-pointer px-3 py-2"
+                      style={{ fontFamily: "var(--font-sans)", fontSize: "0.85rem", color: "hsl(var(--foreground))" }}
+                    >
+                      <CalendarDays className="mr-2 h-4 w-4" style={{ color: "hsl(var(--primary))" }} />
+                      Exam Routine
                     </DropdownMenuItem>
                   </Link>
 
