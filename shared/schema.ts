@@ -60,6 +60,15 @@ export const pyqs = pgTable("pyqs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const examRoutineSettings = pgTable("exam_routine_settings", {
+  id: serial("id").primaryKey(),
+  routineUrl: text("routine_url").notNull(),
+  routineLabel: text("routine_label").notNull(),
+  semester: text("semester").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedBy: text("updated_by").notNull(),
+});
+
 // === RELATIONS ===
 
 export const teachersRelations = relations(teachers, ({ many }) => ({
@@ -130,3 +139,5 @@ export type CreateReviewRequest = InsertReview;
 export type UpdateReviewRequest = Partial<InsertReview>;
 export type CreateTeacherRequest = InsertTeacher;
 export type UpdateTeacherRequest = Partial<InsertTeacher>;
+export type ExamRoutineSetting = typeof examRoutineSettings.$inferSelect;
+export type InsertExamRoutineSetting = typeof examRoutineSettings.$inferInsert;
