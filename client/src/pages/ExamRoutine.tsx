@@ -3,8 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CalendarDays, Search, Download, X, Clock } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 
 export default function ExamRoutine() {
   const [input, setInput] = useState("");
@@ -41,26 +39,32 @@ export default function ExamRoutine() {
   const settings = data?.settings;
 
   const handleDownloadPDF = () => {
-    const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text("SEU Exam Routine", 14, 18);
-    doc.setFontSize(10);
-    doc.text(`${settings?.routineLabel || "Exam Routine"} — Generated ${new Date().toLocaleDateString()}`, 14, 26);
+  const rows = filteredRows;
+  const label = settings?.routineLabel || "Exam Routine";
+  const keys = ["date", "day", "time", "course code", "course name", "room"];
+  const headers = ["Date", "Day", "Time", "Course Code", "Course Name", "Room"];
 
-    const headers = ["Date", "Day", "Time", "Course Code", "Course Name", "Room"];
-    const bodyKeys = ["date", "day", "time", "course code", "course name", "room"];
+  const tableRows = rows.map(row =>
+    keys.map(k => row[k] || row[k.replace(" ", "")] || "").map(v => `<td style="padding:7px 10px;border:1px solid #ddd;font-size:12px">${v}</td>`).join("")
+  ).map(r => `<tr>${r}</tr>`).join("");
 
-    autoTable(doc, {
-      startY: 32,
-      head: [headers],
-      body: filteredRows.map(row => bodyKeys.map(k => row[k] || row[k.replace(" ", "")] || "")),
-      styles: { fontSize: 9 },
-      headStyles: { fillColor: [99, 102, 241] },
-    });
+  const html = `
+    <html><head><title>${label}</title>
+    <style>body{font-family:Arial,sans-serif;padding:24px}h2{margin-bottom:4px}p{color:#666;font-size:13px;margin-bottom:16px}table{border-collapse:collapse;width:100%}th{background:#6366f1;color:white;padding:8px 10px;font-size:12px;border:1px solid #6366f1}tr:nth-child(even){background:#f9f9f9}</style>
+    </head><body>
+    <h2>SEU Exam Routine</h2>
+    <p>${label} · Generated ${new Date().toLocaleDateString()}</p>
+    <table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+    <tbody>${tableRows}</tbody></table>
+    </body></html>`;
 
-    doc.save(`exam-routine-${settings?.semester || "seu"}.pdf`);
-  };
-
+  const win = window.open("", "_blank");
+  if (!win) return;
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  win.print();
+};
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "hsl(var(--background))" }}>
       <Navbar />
