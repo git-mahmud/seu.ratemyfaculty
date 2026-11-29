@@ -7,8 +7,8 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Loader2, Pencil, Trash2, LayoutDashboard, Users, Shield, Search } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2, Pencil, Trash2, LayoutDashboard, Users, Shield, Search, CalendarDays } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -136,6 +136,12 @@ export default function AdminDashboard() {
                 User Roles
               </TabsTrigger>
             )}
+            <TabsTrigger
+              value="routine"
+              style={{ fontFamily: "var(--font-sans)", fontSize: "0.8rem", fontWeight: 600, borderRadius: "8px" }}
+            >
+              Exam Routine
+            </TabsTrigger>
           </TabsList>
 
           {/* Teachers Tab */}
@@ -247,6 +253,12 @@ export default function AdminDashboard() {
               <UserRolesPanel />
             </TabsContent>
           )}
+
+          {/* Exam Routine Tab */}
+          <TabsContent value="routine">
+            <ExamRoutineAdminPanel />
+          </TabsContent>
+
         </Tabs>
       </main>
     </div>
@@ -328,6 +340,107 @@ function UserRolesPanel() {
         >
           <Shield style={{ width: "14px", height: "14px" }} />
           {roleMutation.isPending ? "Updating..." : "Save Role"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function ExamRoutineAdminPanel() {
+  const [url, setUrl] = useState("");
+  const [label, setLabel] = useState("");
+  const [semester, setSemester] = useState("");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: current } = useQuery({
+    queryKey: ["/api/routine/settings"],
+    queryFn: async () => {
+      const res = await fetch("/api/routine/settings");
+      return res.json();
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/routine/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ routineUrl: url, routineLabel: label, semester }),
+      });
+      if (!res.ok) throw new Error("Failed to save");
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Routine settings saved" });
+      queryClient.invalidateQueries({ queryKey: ["/api/routine/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/routine/data"] });
+      setUrl("");
+      setLabel("");
+      setSemester("");
+    },
+    onError: () => {
+      toast({ title: "Failed to save", variant: "destructive" });
+    },
+  });
+
+  return (
+    <div style={{ ...panelStyle, maxWidth: "520px", padding: "24px" }}>
+      <div className="flex items-center gap-3 mb-6">
+        <CalendarDays style={{ width: "18px", height: "18px", color: "hsl(var(--primary))" }} />
+        <div>
+          <div style={{ fontFamily: "var(--font-sans)", fontSize: "0.65rem", letterSpacing: "0.08em", color: "hsl(var(--muted-foreground))", textTransform: "uppercase", fontWeight: 600 }}>
+            Exam Schedule
+          </div>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 700, color: "hsl(var(--foreground))" }}>
+            Routine Settings
+          </h2>
+        </div>
+      </div>
+
+      {current && (
+        <div style={{
+          marginBottom: "20px", padding: "12px 16px", borderRadius: "10px",
+          background: "hsl(var(--primary) / 0.06)", border: "1px solid hsl(var(--primary) / 0.2)",
+          fontFamily: "var(--font-sans)", fontSize: "0.78rem", color: "hsl(var(--muted-foreground))",
+        }}>
+          Current: <span style={{ color: "hsl(var(--foreground))", fontWeight: 600 }}>{current.routineLabel}</span>
+          {" · "}Updated {new Date(current.updatedAt).toLocaleDateString()} by {current.updatedBy}
+        </div>
+      )}
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Label style={{ fontFamily: "var(--font-sans)", fontSize: "0.75rem", color: "hsl(var(--muted-foreground))", fontWeight: 600 }}>
+            Routine Label
+          </Label>
+          <Input placeholder="e.g. Midterm Fall 2026" value={label} onChange={e => setLabel(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <Label style={{ fontFamily: "var(--font-sans)", fontSize: "0.75rem", color: "hsl(var(--muted-foreground))", fontWeight: 600 }}>
+            Semester
+          </Label>
+          <Input placeholder="e.g. Fall 2026" value={semester} onChange={e => setSemester(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <Label style={{ fontFamily: "var(--font-sans)", fontSize: "0.75rem", color: "hsl(var(--muted-foreground))", fontWeight: 600 }}>
+            Google Sheets URL
+          </Label>
+          <Input
+            placeholder="https://docs.google.com/spreadsheets/d/..."
+            value={url}
+            onChange={e => setUrl(e.target.value)}
+          />
+          <p style={{ fontFamily: "var(--font-sans)", fontSize: "0.72rem", color: "hsl(var(--muted-foreground))" }}>
+            Sheet must be public. Columns: Date, Day, Time, Course Code, Course Name, Room
+          </p>
+        </div>
+        <Button
+          className="w-full"
+          disabled={saveMutation.isPending || !url || !label || !semester}
+          onClick={() => saveMutation.mutate()}
+        >
+          {saveMutation.isPending ? "Saving..." : "Save Routine"}
         </Button>
       </div>
     </div>
