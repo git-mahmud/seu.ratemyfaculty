@@ -9,13 +9,25 @@ export default function ExamRoutine() {
   const [chips, setChips] = useState<string[]>([]);
   const [searched, setSearched] = useState(false);
 
-  const { data, isLoading, isError } = useQuery({
+  // Fetch settings separately
+  const { data: settings, isLoading: settingsLoading } = useQuery({
+    queryKey: ["/api/routine/settings"],
+    queryFn: async () => {
+      const res = await fetch("/api/routine/settings");
+      if (!res.ok) throw new Error("Failed to fetch settings");
+      return res.json();
+    },
+  });
+
+  // Only fetch data when user clicks Find
+  const { data: routineData, isLoading: dataLoading, refetch } = useQuery({
     queryKey: ["/api/routine/data"],
     queryFn: async () => {
       const res = await fetch("/api/routine/data");
-      if (!res.ok) throw new Error("Failed to fetch");
+      if (!res.ok) throw new Error("Failed to fetch routine data");
       return res.json();
     },
+    enabled: false, // don't auto-fetch on page load
   });
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -29,42 +41,46 @@ export default function ExamRoutine() {
 
   const removeChip = (chip: string) => setChips(prev => prev.filter(c => c !== chip));
 
-  const allRows: Record<string, string>[] = data?.rows || [];
+  const handleFind = () => {
+    setSearched(true);
+    refetch();
+  };
+
+  const allRows: Record<string, string>[] = routineData?.rows || [];
 
   const filteredRows = chips.length === 0 ? [] : allRows.filter(row => {
     const courseCode = (row["course code"] || row["coursecode"] || row["course"] || "").toUpperCase();
     return chips.some(chip => courseCode.includes(chip));
   });
 
-  const settings = data?.settings;
-
   const handleDownloadPDF = () => {
-  const rows = filteredRows;
-  const label = settings?.routineLabel || "Exam Routine";
-  const keys = ["date", "day", "time", "course code", "course name", "room"];
-  const headers = ["Date", "Day", "Time", "Course Code", "Course Name", "Room"];
+    const rows = filteredRows;
+    const label = settings?.routineLabel || "Exam Routine";
+    const keys = ["date", "day", "time", "course code", "course name", "room"];
+    const headers = ["Date", "Day", "Time", "Course Code", "Course Name", "Room"];
 
-  const tableRows = rows.map(row =>
-    keys.map(k => row[k] || row[k.replace(" ", "")] || "").map(v => `<td style="padding:7px 10px;border:1px solid #ddd;font-size:12px">${v}</td>`).join("")
-  ).map(r => `<tr>${r}</tr>`).join("");
+    const tableRows = rows.map(row =>
+      keys.map(k => row[k] || row[k.replace(" ", "")] || "").map(v => `<td style="padding:7px 10px;border:1px solid #ddd;font-size:12px">${v}</td>`).join("")
+    ).map(r => `<tr>${r}</tr>`).join("");
 
-  const html = `
-    <html><head><title>${label}</title>
-    <style>body{font-family:Arial,sans-serif;padding:24px}h2{margin-bottom:4px}p{color:#666;font-size:13px;margin-bottom:16px}table{border-collapse:collapse;width:100%}th{background:#6366f1;color:white;padding:8px 10px;font-size:12px;border:1px solid #6366f1}tr:nth-child(even){background:#f9f9f9}</style>
-    </head><body>
-    <h2>SEU Exam Routine</h2>
-    <p>${label} · Generated ${new Date().toLocaleDateString()}</p>
-    <table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-    <tbody>${tableRows}</tbody></table>
-    </body></html>`;
+    const html = `
+      <html><head><title>${label}</title>
+      <style>body{font-family:Arial,sans-serif;padding:24px}h2{margin-bottom:4px}p{color:#666;font-size:13px;margin-bottom:16px}table{border-collapse:collapse;width:100%}th{background:#6366f1;color:white;padding:8px 10px;font-size:12px;border:1px solid #6366f1}tr:nth-child(even){background:#f9f9f9}</style>
+      </head><body>
+      <h2>SEU Exam Routine</h2>
+      <p>${label} · Generated ${new Date().toLocaleDateString()}</p>
+      <table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+      <tbody>${tableRows}</tbody></table>
+      </body></html>`;
 
-  const win = window.open("", "_blank");
-  if (!win) return;
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  win.print();
-};
+    const win = window.open("", "_blank");
+    if (!win) return;
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    win.print();
+  };
+
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "hsl(var(--background))" }}>
       <Navbar />
@@ -97,8 +113,15 @@ export default function ExamRoutine() {
           </div>
         </div>
 
+        {/* Loading */}
+        {settingsLoading && (
+          <div style={{ padding: "40px", textAlign: "center", fontFamily: "var(--font-sans)", fontSize: "0.88rem", color: "hsl(var(--muted-foreground))" }}>
+            Loading...
+          </div>
+        )}
+
         {/* Routine label badge */}
-        {settings && (
+        {settings?.routineLabel && (
           <div style={{
             display: "inline-flex", alignItems: "center", gap: "6px",
             marginBottom: "24px", marginTop: "8px",
@@ -112,7 +135,7 @@ export default function ExamRoutine() {
         )}
 
         {/* No routine uploaded yet */}
-        {!isLoading && !settings && (
+        {!settingsLoading && !settings?.routineUrl && (
           <div style={{
             padding: "40px", textAlign: "center", borderRadius: "16px",
             background: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
@@ -123,7 +146,7 @@ export default function ExamRoutine() {
         )}
 
         {/* Input section */}
-        {settings && (
+        {settings?.routineUrl && (
           <>
             <div style={{
               background: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
@@ -167,7 +190,7 @@ export default function ExamRoutine() {
                   }}
                 />
                 <button
-                  onClick={() => setSearched(true)}
+                  onClick={handleFind}
                   disabled={chips.length === 0}
                   style={{
                     display: "flex", alignItems: "center", gap: "7px",
@@ -180,18 +203,17 @@ export default function ExamRoutine() {
                   }}
                 >
                   <Search style={{ width: "15px", height: "15px" }} />
-                  Find
+                  {dataLoading ? "Loading..." : "Find"}
                 </button>
               </div>
             </div>
 
             {/* Results */}
-            {searched && chips.length > 0 && (
+            {searched && chips.length > 0 && !dataLoading && (
               <div style={{
                 background: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
                 borderRadius: "16px", overflow: "hidden",
               }}>
-                {/* Results header */}
                 <div style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between",
                   padding: "16px 20px", borderBottom: "1px solid hsl(var(--border))",
