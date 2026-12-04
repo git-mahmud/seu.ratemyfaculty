@@ -266,7 +266,7 @@ export default function ExamRoutine() {
                   type="text"
                   placeholder="e.g. CSE365.1, MAT241.2, ECO461.6"
                   value={input}
-                  onChange={e => setInput(e.target.value)}
+                  onChange={e => setInput(e.target.value.toUpperCase())}
                   onKeyDown={handleInputKeyDown}
                   style={{
                     flex: 1, padding: "11px 14px", borderRadius: "10px",
