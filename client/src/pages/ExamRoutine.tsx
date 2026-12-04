@@ -48,7 +48,7 @@ export default function ExamRoutine() {
 
   const filteredRows = chips.length === 0 ? [] : allRows.filter(row => {
     const courseCode = (row["course code"] || row["coursecode"] || row["course"] || "").toUpperCase();
-    return chips.some(chip => courseCode.includes(chip));
+    return chips.some(chip => courseCode === chip);
   });
 
   const foundChips = chips.filter(chip =>
