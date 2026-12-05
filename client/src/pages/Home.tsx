@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTeachers } from "@/hooks/use-teachers";
 import { useLeaderboard, type LeaderboardEntry } from "@/hooks/use-leaderboard";
 import { Navbar } from "@/components/Navbar";
@@ -14,6 +14,88 @@ const STATS = {
 
 const PAGE_SIZE = 6;
 const INITIAL_SIZE = 12;
+
+function useIsSnowSeason(): boolean {
+  const now = new Date();
+  const month = now.getMonth() + 1; // 1-12
+  const day = now.getDate();
+  // Oct 15 → Feb 15
+  if (month > 10 || month < 2) return true;
+  if (month === 10 && day >= 15) return true;
+  if (month === 2 && day <= 15) return true;
+  return false;
+}
+
+function Snowfall() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let raf: number;
+
+    const resize = () => {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const flakes = Array.from({ length: 60 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2.5 + 1,
+      speed: Math.random() * 0.6 + 0.3,
+      drift: (Math.random() - 0.5) * 0.3,
+      alpha: Math.random() * 0.5 + 0.3,
+    }));
+
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      flakes.forEach(f => {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${f.alpha})`;
+        ctx.fill();
+
+        f.y += f.speed;
+        f.x += f.drift;
+
+        if (f.y > canvas.height) {
+          f.y = -f.r;
+          f.x = Math.random() * canvas.width;
+        }
+        if (f.x > canvas.width) f.x = 0;
+        if (f.x < 0) f.x = canvas.width;
+      });
+      raf = requestAnimationFrame(draw);
+    };
+    draw();
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        pointerEvents: "none",
+        zIndex: 3,
+        borderRadius: "24px",
+      }}
+    />
+  );
+}
 
 function MobileNotice() {
   const [show, setShow] = useState(false);
@@ -89,6 +171,7 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [mounted, setMounted] = useState(false);
   const [visibleCount, setVisibleCount] = useState(INITIAL_SIZE);
+  const snowSeason = useIsSnowSeason();
 
   useEffect(() => { setTimeout(() => setMounted(true), 80); }, []);
 
@@ -140,6 +223,9 @@ export default function Home() {
               position: "absolute", bottom: "-110px", left: "5%", width: "300px", height: "300px",
               borderRadius: "50%", background: "hsl(285 80% 60% / 0.12)", filter: "blur(90px)", pointerEvents: "none",
             }} />
+
+            {/* Snowfall - only during Oct 15 – Feb 15 */}
+            {snowSeason && <Snowfall />}
 
             <div className="relative" style={{ zIndex: 2, maxWidth: "640px" }}>
               <div className="blur-in glow-border" style={{
