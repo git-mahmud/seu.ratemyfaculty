@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
-import { GraduationCap, LogOut, ShieldCheck, LogIn, Menu, Heart, Trophy, CalendarDays } from "lucide-react";
+import { GraduationCap, LogOut, ShieldCheck, LogIn, Menu, Heart, Trophy, CalendarDays, BookOpenCheck } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -123,6 +123,7 @@ export function Navbar({ search = "", onSearch }: NavbarProps) {
                       </p>
                     </div>
                   </DropdownMenuLabel>
+
                   <DropdownMenuSeparator style={{ background: "hsl(var(--border))" }} />
 
                   <Link href="/favorites">
@@ -144,13 +145,24 @@ export function Navbar({ search = "", onSearch }: NavbarProps) {
                       Leaderboard
                     </DropdownMenuItem>
                   </Link>
-                                    <Link href="/routine">
+
+                  <Link href="/routine">
                     <DropdownMenuItem
                       className="cursor-pointer px-3 py-2"
                       style={{ fontFamily: "var(--font-sans)", fontSize: "0.85rem", color: "hsl(var(--foreground))" }}
                     >
                       <CalendarDays className="mr-2 h-4 w-4" style={{ color: "hsl(var(--primary))" }} />
                       Exam Routine
+                    </DropdownMenuItem>
+                  </Link>
+
+                  <Link href="/advising-planner">
+                    <DropdownMenuItem
+                      className="cursor-pointer px-3 py-2"
+                      style={{ fontFamily: "var(--font-sans)", fontSize: "0.85rem", color: "hsl(var(--foreground))" }}
+                    >
+                      <BookOpenCheck className="mr-2 h-4 w-4" style={{ color: "hsl(var(--primary))" }} />
+                      Advising Planner
                     </DropdownMenuItem>
                   </Link>
 
@@ -182,7 +194,9 @@ export function Navbar({ search = "", onSearch }: NavbarProps) {
                       Not signed in
                     </p>
                   </DropdownMenuLabel>
+
                   <DropdownMenuSeparator style={{ background: "hsl(var(--border))" }} />
+
                   <Link href="/auth">
                     <DropdownMenuItem
                       className="cursor-pointer px-3 py-2"
