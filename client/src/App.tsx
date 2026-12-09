@@ -18,6 +18,7 @@ import ExamRoutine from "@/pages/ExamRoutine";
 import AdvisingPlanner from "@/pages/AdvisingPlanner";
 import NotFound from "@/pages/not-found";
 import { KittyAI } from "@/components/KittyAI";
+import { useAuth } from "@/hooks/use-auth";
 
 function ScrollToTop() {
   const [location] = useLocation();
@@ -25,6 +26,30 @@ function ScrollToTop() {
     window.scrollTo(0, 0);
   }, [location]);
   return null;
+}
+
+function AdvisingPlannerAccess() {
+  const { user } = useAuth();
+
+  if (user?.role !== "admin") {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
+          <div className="text-6xl mb-6">🚀</div>
+          <h1 className="text-3xl font-bold mb-3">
+            Coming Soon!
+          </h1>
+          <p className="text-muted-foreground text-base">
+            We're working on something exciting.
+            The Advising Planner will be available to everyone soon.
+            Stay tuned!
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return <AdvisingPlanner />;
 }
 
 function Router() {
@@ -42,7 +67,7 @@ function Router() {
         <Route path="/terms" component={TermsOfService} />
         <Route path="/leaderboard" component={Leaderboard} />
         <Route path="/routine" component={ExamRoutine} />
-        <Route path="/advising-planner" component={AdvisingPlanner} />
+        <Route path="/advising-planner" component={AdvisingPlannerAccess} />
         <Route component={NotFound} />
       </Switch>
     </>
