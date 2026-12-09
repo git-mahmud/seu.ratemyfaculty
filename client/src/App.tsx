@@ -15,6 +15,7 @@ import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import TermsOfService from "@/pages/TermsOfService";
 import Leaderboard from "@/pages/Leaderboard";
 import ExamRoutine from "@/pages/ExamRoutine";
+import AdvisingPlanner from "@/pages/AdvisingPlanner";
 import NotFound from "@/pages/not-found";
 import { KittyAI } from "@/components/KittyAI";
 
@@ -41,6 +42,7 @@ function Router() {
         <Route path="/terms" component={TermsOfService} />
         <Route path="/leaderboard" component={Leaderboard} />
         <Route path="/routine" component={ExamRoutine} />
+        <Route path="/advising-planner" component={AdvisingPlanner} />
         <Route component={NotFound} />
       </Switch>
     </>
